@@ -4,6 +4,18 @@ Toutes les modifications notables de `tpllg` sont consignées ici. Le format
 suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions
 sont calendaires, `année.mois.numéro`.
 
+## [Non publié]
+
+### Ajouté
+
+- `exemples/bode_rlc.py` et ses données, `exemples/donnees/bode_rlc` : le
+  diagramme de Bode d'un circuit RLC, de vingt-cinq enregistrements réels au
+  modèle ajusté ; section « Des signaux enregistrés au modèle » de
+  `doc/bode.md`.
+- `exemples/incertitudes_fluctuations.py` : la dispersion de la moyenne et de
+  l'écart-type d'une série selon le nombre de mesures ; section
+  correspondante de `doc/incertitudes.md`.
+
 ## [2026.10.4] - 2026-10-13
 
 ### Modifié — incompatible

@@ -12,6 +12,7 @@ du résultat. Les incertitudes que rend un ajustement sont dans
 ## Sommaire
 
 - [Une série de mesures](#une-série-de-mesures)
+- [Les fluctuations de la moyenne et de l'écart-type](#les-fluctuations-de-la-moyenne-et-de-lécart-type)
 - [Le coefficient de Student](#le-coefficient-de-student)
 - [La loi normale](#la-loi-normale)
 - [Monte-Carlo : un Point](#monte-carlo--un-point)
@@ -149,6 +150,34 @@ loi est normale, et en faire davantage n'y change rien. La bande
 `m ± 2 delta` rétrécit, de ± 0,026 à ± 0,007 m/s² : elle ne dit pas où
 tombent les mesures — sur les cinquante, neuf seulement y sont — mais où est
 la moyenne, et c'est elle le résultat.
+
+## Les fluctuations de la moyenne et de l'écart-type
+
+`m` et `s` sont eux-mêmes calculés sur des mesures dispersées : refaire la
+série donnerait d'autres valeurs. `exemples/incertitudes_fluctuations.py`
+simule dix mille séries, de loi normale connue, et regarde comment `m` et
+`s` varient d'une série à l'autre, selon le nombre `N` de mesures :
+
+![La moyenne et l'écart-type estimés en fonction du nombre de mesures, de 2 à 100 : trois séries en gris, la dispersion de dix mille séries en bande orange, qui se resserre autour de la valeur vraie, et la théorie en tirets](images/incertitudes_fluctuations.png)
+
+```text
+  N   dispersion de m   s/sqrt(N)   dispersion de s   s/sqrt(2(N-1))
+  2   0.0212            0.0212      0.0182 (61 %)     0.0212
+  5   0.0137            0.0134      0.0102 (34 %)     0.0106
+ 10   0.0095            0.0095      0.0069 (23 %)     0.0071
+ 30   0.0054            0.0055      0.0039 (13 %)     0.0039
+100   0.0030            0.0030      0.0021 ( 7 %)     0.0021
+```
+
+- La dispersion de la moyenne est bien `s/√N` : c'est ce que vaut `delta`.
+- L'écart-type fluctue aussi, d'environ `s/√(2(N − 1))` dès que `N` dépasse
+  une dizaine. Sur cinq mesures, `s` n'est connu qu'à 34 % près, et `delta`
+  avec lui ; sur cent, à 7 % près. Voilà pourquoi une incertitude s'écrit
+  avec un ou deux chiffres, et pourquoi le coefficient de Student
+  élargit l'intervalle quand `N` est petit.
+- Une série ne quitte pas vite une valeur trop haute ou trop basse : chaque
+  moyenne reprend les mesures précédentes. Une courbe qui paraît stable n'est
+  pas la preuve qu'on a atteint la valeur vraie.
 
 ## Le coefficient de Student
 

@@ -13,6 +13,7 @@ automatique.
 - [Replier une phase](#replier-une-phase)
 - [Des mesures à la figure](#des-mesures-à-la-figure)
 - [Mesurer la fonction de transfert sur les signaux](#mesurer-la-fonction-de-transfert-sur-les-signaux)
+- [Des signaux enregistrés au modèle](#des-signaux-enregistrés-au-modèle)
 - [Choisir l'échantillonnage](#choisir-léchantillonnage)
 - [Le Bode automatique](#le-bode-automatique)
 - [Anciens noms](#anciens-noms)
@@ -261,6 +262,139 @@ de Frédéric Legrand, prenait la phase dans la moyenne du produit
 phase était biaisée de 0,15° pour cent points par période à 3° pour dix, de
 0,6° pour des signaux non centrés, et valait toujours −45° ou 135° avec
 `Np=0`, la valeur par défaut. `choix_echantillonnage` vient du même exemple.
+
+## Des signaux enregistrés au modèle
+
+Le cas complet, `exemples/bode_rlc.py`, sur des **mesures réelles** : un
+circuit RLC série, attaqué par un GBF, dont l'entrée et la sortie ont été
+enregistrées à vingt-cinq fréquences, de 16 Hz à 70 kHz. Les fichiers sont
+dans `exemples/donnees/bode_rlc`, trois colonnes `t`, `e` et `s`, et 500
+points chacun : 0,3 Mo en tout au lieu de 14. Chaque point est la moyenne de
+vingt points voisins de l'enregistrement d'origine, prise de la même façon
+sur les deux voies. Le gain en est changé de moins de 0,1 %, et de 0,7 % au
+dernier point.
+
+```python
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+from tpllg.ajustement import curve_fit_complex, curvefit, residus_complexes, resume_parametres
+from tpllg.bode import tracer_bode
+from tpllg.fichiers import lire_csv
+from tpllg.signaux import frequence_pic
+from tpllg.traitement import fonction_transfert
+
+DOSSIER = Path("donnees/bode_rlc")
+
+
+def sinus(t, a, b, f, offset):
+    return a * np.cos(2 * np.pi * f * t) + b * np.sin(2 * np.pi * f * t) + offset
+
+
+def mesurer_frequence(t, e):
+    """La fréquence de l'entrée, par l'ajustement d'une sinusoïde. Le pic de la FFT, connu
+    à l'inverse de la durée près, ne sert que de valeur de départ."""
+    depart = frequence_pic(t, e)
+    pfit, _, _ = curvefit(sinus, t, e, p0=[e.std(), e.std(), depart, e.mean()])
+    return pfit[2]
+
+
+# 1. une fréquence et une fonction de transfert par enregistrement
+f, H = [], []
+for fichier in sorted(DOSSIER.glob("*.csv")):
+    t, e, s = lire_csv(fichier)
+    f.append(mesurer_frequence(t, e))
+    H.append(fonction_transfert(t, e, s, f[-1]))
+f, H = np.array(f), np.array(H)
+G, phi = abs(H), np.angle(H)
+
+
+# 2. le modèle, ajusté sur le gain et la phase ensemble
+def passe_bande(f, H0, f0, Q):
+    return H0 / (1 + 1j * Q * (f / f0 - f0 / f))
+
+
+# à 70 kHz, la sortie (2,4 mV) est plus petite que le pas de numérisation (5 mV)
+fiables = f < 50e3
+pfit, err, chi2 = curve_fit_complex(
+    passe_bande,
+    f[fiables],
+    norm=G[fiables],
+    phase=phi[fiables],
+    p0=[0.5, 1500, 5],  # lus sur les mesures : le maximum, sa fréquence, f0 sur la largeur à -3 dB
+    datayerrors=(0.02 * G[fiables], np.radians(2)),  # estimées, faute de les connaître
+)
+print(resume_parametres(("H0", "f0", "Q"), pfit, err, unites=("", "Hz", "")))
+print(f"chi2 réduit = {chi2:.2f}")
+
+# 3. les résidus, puis le point écarté
+res_G, res_phi = residus_complexes(passe_bande, f, G, phi, pfit)
+print(f"résidus : {100 * res_G[fiables].std():.1f} % sur |H|, {res_phi[fiables].std():.1f}° sur la phase")
+ecart = 20 * np.log10(G[-1] / abs(passe_bande(f[-1], *pfit)))
+print(f"à {f[-1] / 1e3:.0f} kHz : {ecart:.1f} dB d'écart au modèle")
+
+# 4. les composants annoncés : R = 100 ohms, L = 0,1 H, C = 100 nF
+R, L, C = 100, 0.1, 100e-9
+H0, f0, Q = pfit
+print(f"f0 = {f0:.0f} Hz, contre {1 / (2 * np.pi * np.sqrt(L * C)):.0f} Hz annoncés")
+print(f"Q / H0 = {Q / H0:.1f}, contre {np.sqrt(L / C) / R:.1f}")
+print(f"résistance totale : R / H0 = {R / H0:.0f} ohms")
+
+tracer_bode(
+    f,
+    G,
+    phi,
+    passe_bande,
+    pfit,
+    err,
+    noms=("$H_0$", "$f_0$", "$Q$"),
+    unites=("", "Hz", ""),
+    fichier="bode_rlc.pdf",
+)
+plt.show()
+```
+
+```text
+H0 = 0.561 ± 0.012
+f0 = 1557.6 ± 3.8 Hz
+Q = 5.50 ± 0.13
+chi2 réduit = 1.02
+résidus : 2.5 % sur |H|, 1.1° sur la phase
+à 70 kHz : -4.2 dB d'écart au modèle
+f0 = 1558 Hz, contre 1592 Hz annoncés
+Q / H0 = 9.8, contre 10.0
+résistance totale : R / H0 = 178 ohms
+```
+
+![Le diagramme de Bode du circuit RLC : vingt-cinq mesures de 16 Hz à 70 kHz et le passe-bande ajusté, dont le dernier point de gain s'écarte](images/bode_rlc.png)
+
+**La fréquence se mesure.** Chaque enregistrement contient de quatre à
+soixante-dix périodes : le pic de la FFT n'est connu qu'à l'inverse de la
+durée près, soit 1600 Hz au lieu de 1568 Hz près de la résonance.
+`fonction_transfert` s'en contente pour `H`, mais pas l'axe des fréquences,
+quand la bande passante est de 280 Hz.
+
+**Le dernier point est écarté de l'ajustement**, pas de la figure. À 70 kHz
+la sortie a une amplitude de 2,4 mV, la moitié du pas de numérisation (5 mV) :
+la numérisation déforme un signal aussi petit. Il est 4 dB sous le modèle.
+Les capacités parasites de la bobine feraient aussi baisser le gain à haute
+fréquence ; ces mesures ne permettent pas de départager les deux causes.
+
+**Les incertitudes sont estimées**, 2 % sur le gain et 2° sur la phase,
+d'après la dispersion des résidus. Le χ² réduit voisin de 1 n'est donc pas un
+test du modèle, et les incertitudes sur `H0`, `f0` et `Q` valent ce que
+vaut cette estimation.
+
+**Face aux composants annoncés**, `R` = 100 Ω, `L` = 0,1 H, `C` = 100 nF, la
+fréquence de résonance est 2 % trop basse, ce que permet une tolérance de
+quelques pour cent sur `L` et `C`. Pour une tension prise aux bornes de `R`,
+une résistance `r` en série avec `R` donne `H0 = R/(R + r)` et
+`Q = √(L/C)/(R + r)` : le quotient `Q/H0` ne dépend pas de `r`, et
+vaut `√(L/C)/R`. La mesure donne 9,8 pour 10 attendu. Le facteur de qualité de
+5,5 au lieu de 10 s'explique donc par `r` = 78 Ω, sans doute la résistance de
+la bobine, qui n'a pas été mesurée à part.
 
 ## Choisir l'échantillonnage
 

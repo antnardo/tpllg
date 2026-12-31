@@ -281,6 +281,7 @@ ceux des fiches.
 | `acquisition_simple.py` | acquiert deux voies (ou une), enregistre un fichier par voie, trace |
 | `regime_libre.py` | un créneau attaque un filtre ; repère un front, découpe le régime libre qui le suit, l'ajuste, trace acquisition, ajustement et résidus |
 | `bode_ajustement.py` | des mesures point par point d'un diagramme de Bode, l'ajustement simultané du gain et de la phase, les résidus, la figure |
+| `bode_rlc.py` | des signaux enregistrés au modèle, sur des mesures réelles d'un circuit RLC : la fréquence et la fonction de transfert de chaque enregistrement, l'ajustement, la confrontation aux composants |
 | `spectre_harmoniques.py` | le spectre d'un créneau, ses harmoniques, le gain d'un filtre mesuré sur chaque harmonique et ajusté |
 | `harmoniques.py` | un créneau sommé harmonique par harmonique, passé dans un passe-bande, et un analyseur de spectre analogique |
 | `lecture_fichiers.py` | écrit puis relit un CSV de tableur, un export Latis Pro, un export Regressi, un fichier de `sauvegarder` |
@@ -297,6 +298,7 @@ ceux des fiches.
 | `ajustement_sinusoide.py` | une sinusoïde ajustée en partant du pic de la FFT, et ce qu'un mauvais départ donne |
 | `ajustement_equadiff.py` | un pendule aux grands angles : un modèle sans expression, intégré par `solve_ivp` à chaque appel, face à une sinusoïde |
 | `incertitudes_serie.py` | une série de mesures répétées, cinq puis cinquante : la moyenne, l'écart-type et l'incertitude sur la moyenne, sur l'histogramme des mesures et sur les mesures dans l'ordre |
+| `incertitudes_fluctuations.py` | ce que valent la moyenne et l'écart-type estimés sur N mesures : leur dispersion sur dix mille séries simulées, face à la théorie |
 | `incertitudes_student.py` | le coefficient de Student en fonction du nombre de mesures, à 68,27 % et à 95,45 % |
 | `incertitudes_loi_normale.py` | la loi normale et son cumul sur le même graphe |
 | `montecarlo.py` | g par un pendule, un quotient à loi dissymétrique et son intervalle le plus court, une droite ajustée sur cent mille tirages face à York et à `curvefit`, une exponentielle ajustée par tirages, une résistance par la loi d'Ohm avec les tolérances des multimètres et la part de chacun, la valeur absolue d'une différence ; l'histogramme de chaque grandeur |
